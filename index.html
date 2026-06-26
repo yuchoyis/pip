@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>pip</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --pink:   #E91E8C;
+    --pink2:  #FFF0F8;
+    --pink3:  #FCE4F3;
+    --purple: #7B2FBE;
+    --pur2:   #EDE7F6;
+    --bg:     #F6F4F9;
+    --white:  #FFFFFF;
+    --text:   #1A1A2E;
+    --sub:    #9CA3AF;
+    --border: #E8E4EF;
+    --nav-h:  60px;
+    --r:      12px;
+  }
+  html, body { height: 100%; background: var(--bg); font-family: 'Noto Sans JP', sans-serif; color: var(--text); }
+
+  .shell {
+    max-width: 375px; min-height: 100dvh; margin: 0 auto;
+    background: var(--white); display: flex; flex-direction: column; position: relative; overflow: hidden;
+  }
+
+  /* Header */
+  .app-header {
+    padding: 48px 20px 14px; background: var(--white);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .header-row { display: flex; align-items: center; justify-content: space-between; }
+  .app-name { font-size: 24px; font-weight: 700; color: var(--pink); letter-spacing: .06em; }
+  .unread-pill {
+    background: var(--pink); color: #fff;
+    font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+  }
+  .screen-title { font-size: 17px; font-weight: 700; color: var(--text); }
+
+  /* Filter tabs */
+  .filter-bar {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    padding: 10px 16px; background: var(--white); border-bottom: 1px solid var(--border); flex-shrink: 0;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+  .ftab {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 20px;
+    border: 1.5px solid var(--border); background: var(--white);
+    font-size: 12px; font-weight: 500; color: var(--sub);
+    cursor: pointer; font-family: 'Noto Sans JP', sans-serif; transition: all .15s;
+  }
+  .ftab.active { border-color: var(--pink); color: var(--pink); font-weight: 700; background: var(--pink2); }
+
+  /* Scroll */
+  .page-scroll { flex: 1; overflow-y: auto; padding: 12px 16px calc(var(--nav-h) + 12px); background: var(--bg); }
+
+  /* Notification card */
+  .notif-card {
+    background: var(--white); border-radius: var(--r);
+    padding: 13px 14px; margin-bottom: 8px;
+    display: flex; align-items: flex-start; gap: 11px;
+    border: 1px solid var(--border); cursor: pointer; transition: background .1s;
+  }
+  .notif-card:active { background: var(--pink2); }
+  .notif-card.submission {
+    border: none;
+    background: linear-gradient(135deg, #FFF0F8 0%, #FDF5FF 100%);
+    box-shadow: 0 2px 8px rgba(233,30,140,.10), inset 3px 0 0 var(--pink);
+    position: relative; overflow: hidden;
+  }
+
+  .notif-card.submission:active { background: var(--pink2); box-shadow: inset 3px 0 0 var(--pink); }
+  .notif-card.submission .card-title { color: var(--pink); }
+  .submission-icon { font-size: 18px; flex-shrink: 0; align-self: center; }
+
+  .dot-col { padding-top: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pink); }
+  .dot.read { background: transparent; border: 1.5px solid var(--border); }
+
+  .card-body { flex: 1; min-width: 0; }
+  .card-sender { font-size: 11px; color: var(--sub); margin-bottom: 2px; }
+  .card-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-foot { display: flex; align-items: center; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+  .card-time { font-size: 11px; color: var(--sub); }
+  .dl-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px;
+    border-radius: 4px; color: #fff; background: var(--purple);
+  }
+  .dl-badge.urgent { background: var(--pink); }
+  .chevron { font-size: 16px; color: var(--sub); align-self: center; margin-left: auto; padding-left: 4px; }
+
+  /* Detail screen */
+  .detail-header {
+    padding: 48px 20px 14px; background: var(--white);
+    border-bottom: 1px solid var(--border); flex-shrink: 0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .back-btn {
+    background: none; border: none; font-size: 22px; cursor: pointer;
+    color: var(--pink); padding: 0; line-height: 1; font-family: 'Noto Sans JP', sans-serif;
+  }
+  .detail-title { font-size: 16px; font-weight: 700; }
+
+  .detail-hero {
+    margin: 12px 16px; border-radius: var(--r);
+    padding: 16px;
+  }
+  .detail-hero.submission { background: var(--pink2); border: 1.5px solid var(--pink3); }
+  .detail-hero.normal { background: var(--pur2); border: 1.5px solid #D1C4E9; }
+  .dh-type { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .detail-hero.submission .dh-type { color: var(--pink); }
+  .detail-hero.normal .dh-type { color: var(--purple); }
+  .dh-title { font-size: 18px; font-weight: 700; line-height: 1.35; }
+  .dh-sender { font-size: 12px; color: var(--sub); margin-top: 4px; }
+
+  .detail-body { padding: 0 16px 80px; }
+  .detail-row {
+    display: flex; align-items: flex-start; padding: 13px 0;
+    border-bottom: 1px solid var(--border); gap: 12px;
+  }
+  .dr-label { font-size: 12px; color: var(--sub); width: 68px; flex-shrink: 0; padding-top: 1px; }
+  .dr-value { font-size: 13px; font-weight: 500; flex: 1; line-height: 1.5; }
+  .deadline-big {
+    display: inline-block; font-size: 13px; font-weight: 700;
+    color: #fff; background: var(--pink); padding: 4px 12px; border-radius: 6px;
+  }
+  .deadline-big.normal { background: var(--purple); }
+  .detail-content {
+    margin-top: 14px; font-size: 13px; line-height: 1.8; color: var(--text);
+    background: var(--bg); border-radius: var(--r); padding: 14px;
+  }
+
+  /* BOX screen */
+  .box-list { display: flex; flex-direction: column; gap: 8px; }
+  .box-row {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 14px 16px;
+    display: flex; align-items: center; gap: 13px; cursor: pointer; transition: background .1s;
+  }
+  .box-row:active { background: var(--pink2); }
+  .box-icon-wrap {
+    width: 42px; height: 42px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0;
+  }
+  .box-info { flex: 1; }
+  .box-name { font-size: 14px; font-weight: 600; }
+  .box-desc { font-size: 11px; color: var(--sub); margin-top: 1px; }
+  .box-cnt {
+    min-width: 22px; height: 22px; border-radius: 11px;
+    font-size: 11px; font-weight: 700; display: flex; align-items: center;
+    justify-content: center; padding: 0 6px; background: var(--pink); color: #fff;
+  }
+  .box-cnt.zero { background: var(--border); color: var(--sub); }
+
+  /* New BOX button */
+  .add-box-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; padding: 13px; border-radius: var(--r);
+    border: 1.5px dashed var(--pink3); background: var(--white);
+    font-size: 14px; font-weight: 600; color: var(--pink);
+    cursor: pointer; font-family: 'Noto Sans JP', sans-serif; margin-top: 4px; transition: background .1s;
+  }
+  .add-box-btn:active { background: var(--pink2); }
+
+  /* Modal */
+  .modal-overlay {
+    position: absolute; inset: 0; background: rgba(26,26,46,.45);
+    display: flex; align-items: flex-end; z-index: 200;
+  }
+  .modal-sheet {
+    background: var(--white); border-radius: 20px 20px 0 0;
+    padding: 20px 20px 40px; width: 100%;
+  }
+  .modal-handle {
+    width: 40px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 0 auto 18px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-label { font-size: 12px; color: var(--sub); margin-bottom: 6px; font-weight: 500; }
+  .modal-input {
+    width: 100%; padding: 10px 12px; border-radius: 8px;
+    border: 1.5px solid var(--border); font-size: 14px;
+    font-family: 'Noto Sans JP', sans-serif; color: var(--text);
+    background: var(--bg); outline: none; margin-bottom: 14px; transition: border .15s;
+  }
+  .modal-input:focus { border-color: var(--pink); background: var(--white); }
+  .emoji-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+  .emoji-opt {
+    width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--bg); font-size: 20px; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; transition: all .15s;
+  }
+  .emoji-opt.selected { border-color: var(--pink); background: var(--pink2); }
+  .modal-btn {
+    width: 100%; padding: 13px; border-radius: 10px; border: none;
+    background: var(--pink); color: #fff; font-size: 15px; font-weight: 700;
+    font-family: 'Noto Sans JP', sans-serif; cursor: pointer;
+  }
+  .modal-cancel {
+    width: 100%; padding: 11px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--white); color: var(--sub); font-size: 14px; font-weight: 500;
+    font-family: 'Noto Sans JP', sans-serif; cursor: pointer; margin-top: 8px;
+  }
+
+  /* TASK screen */
+  .task-section-label { font-size: 11px; font-weight: 700; color: var(--sub); letter-spacing: .08em; margin: 16px 0 8px; }
+  .task-card {
+    background: var(--white); border: 1px solid var(--border);
+    border-radius: var(--r); padding: 12px 14px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .task-card.done { opacity: .5; }
+  .task-check {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border); display: flex; align-items: center;
+    justify-content: center; cursor: pointer; flex-shrink: 0;
+    font-size: 12px; color: #fff; transition: all .15s;
+  }
+  .task-check.checked { background: var(--purple); border-color: var(--purple); }
+  .task-info { flex: 1; min-width: 0; }
+  .task-title { font-size: 13px; font-weight: 600; }
+  .task-card.done .task-title { text-decoration: line-through; }
+  .task-sub { font-size: 11px; color: var(--sub); margin-top: 2px; }
+  .task-dl { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 5px; color: #fff; background: var(--pink); flex-shrink: 0; }
+  .task-dl.ok { background: var(--purple); }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 375px; height: var(--nav-h); background: var(--white);
+    border-top: 1px solid var(--border); display: flex; align-items: center;
+    justify-content: space-around; z-index: 100;
+  }
+  .nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 24px; cursor: pointer; }
+  .nav-icon { font-size: 22px; }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--sub); }
+  .nav-item.active .nav-label { color: var(--pink); font-weight: 700; }
+  .nav-item.active .nav-icon-wrap { position: relative; }
+
+  /* screens */
+  .screen { display: none; flex-direction: column; height: 100dvh; overflow: hidden; }
+  .screen.active { display: flex; }
+  #screen-detail { display: none; flex-direction: column; height: 100dvh; overflow: hidden; }
+  #screen-detail.active { display: flex; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ===== HOME ===== -->
+  <div class="screen active" id="screen-home">
+    <div class="app-header">
+      <div class="header-row">
+        <span class="app-name">pip</span>
+        <span class="unread-pill" id="header-unread">未読 5</span>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <button class="ftab active" onclick="filterNotif(this,'all')">すべて</button>
+      <button class="ftab" onclick="filterNotif(this,'submission')">📋 提出物</button>
+      <button class="ftab" onclick="filterNotif(this,'school')">🏫 学校</button>
+      <button class="ftab" onclick="filterNotif(this,'teacher')">👤 担任</button>
+      <button class="ftab" onclick="filterNotif(this,'club')">🎯 部活</button>
+    </div>
+    <div class="page-scroll">
+      <div id="notif-list">
+        <div class="notif-card submission" data-type="submission" data-id="1" onclick="openDetail(1)">
+          <div class="dot-col"><div class="dot"></div></div>
+          <div class="card-body">
+            <div class="card-sender">田中先生 → 国語</div>
+            <div class="card-title">📋 読書感想文の提出期限</div>
+            <div class="card-foot">
+              <span class="dl-badge urgent">明日 11:00まで</span>
+              <span class="card-time">本日 17:00</span>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="notif-card" data-type="school" data-id="2" onclick="openDetail(2)">
+          <div class="dot-col"><div class="dot"></div></div>
+          <div class="card-body">
+            <div class="card-sender">学校事務局 → 全体</div>
+            <div class="card-title">体育祭のプログラム配布</div>
+            <div class="card-foot"><span class="card-time">本日 15:30</span></div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="notif-card submission" data-type="submission" data-id="3" onclick="openDetail(3)">
+          <div class="dot-col"><div class="dot"></div></div>
+          <div class="card-body">
+            <div class="card-sender">山田先生 → 数学</div>
+            <div class="card-title">📋 数学レポート提出</div>
+            <div class="card-foot">
+              <span class="dl-badge">5月25日 22:30まで</span>
+              <span class="card-time">昨日 14:13</span>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="notif-card" data-type="teacher" data-id="4" onclick="openDetail(4)">
+          <div class="dot-col"><div class="dot read"></div></div>
+          <div class="card-body">
+            <div class="card-sender">担任・鈴木先生</div>
+            <div class="card-title">ホームルームの日程変更</div>
+            <div class="card-foot"><span class="card-time">4月25日 14:13</span></div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="notif-card submission" data-type="submission" data-id="5" onclick="openDetail(5)">
+          <div class="dot-col"><div class="dot read"></div></div>
+          <div class="card-body">
+            <div class="card-sender">教頭先生 → 2年生全体</div>
+            <div class="card-title">📋 課題レポートの提出</div>
+            <div class="card-foot">
+              <span class="dl-badge">5月20日まで</span>
+              <span class="card-time">4月20日 21:00</span>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="notif-card" data-type="club" data-id="6" onclick="openDetail(6)">
+          <div class="dot-col"><div class="dot read"></div></div>
+          <div class="card-body">
+            <div class="card-sender">部長 → 部活連絡</div>
+            <div class="card-title">練習試合の日程確認</div>
+            <div class="card-foot"><span class="card-time">4月18日 10:45</span></div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DETAIL ===== -->
+  <div id="screen-detail">
+    <div class="detail-header">
+      <button class="back-btn" onclick="closeDetail()">‹</button>
+      <span class="detail-title" id="detail-screen-title">通知詳細</span>
+    </div>
+    <div class="page-scroll" style="padding-top:0">
+      <div id="detail-hero" class="detail-hero submission" style="margin-top:12px">
+        <div class="dh-type" id="detail-type-label">提出物</div>
+        <div class="dh-title" id="detail-main-title">読書感想文の提出期限</div>
+        <div class="dh-sender" id="detail-sender">田中先生 → 国語</div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-row">
+          <span class="dr-label">受信日時</span>
+          <span class="dr-value" id="detail-date">本日 17:00</span>
+        </div>
+        <div class="detail-row" id="detail-deadline-row">
+          <span class="dr-label">提出期限</span>
+          <span class="dr-value"><span class="deadline-big" id="detail-deadline">明日 11:00まで</span></span>
+        </div>
+        <div class="detail-row">
+          <span class="dr-label">送信元</span>
+          <span class="dr-value" id="detail-from">田中先生</span>
+        </div>
+        <div class="detail-row">
+          <span class="dr-label">宛先</span>
+          <span class="dr-value" id="detail-to">2年A組 国語</span>
+        </div>
+        <div class="detail-content" id="detail-body-text">
+          読書感想文の提出期限が明日11:00に迫っています。Googleクラスルームの「課題」タブから提出してください。遅延提出は減点対象になります。不明点は田中先生まで。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BOX ===== -->
+  <div class="screen" id="screen-box">
+    <div class="app-header">
+      <div class="header-row">
+        <span class="screen-title">BOX</span>
+      </div>
+    </div>
+    <div class="page-scroll">
+      <div class="box-list" id="box-list">
+        <div class="box-row" onclick="goHome('submission')">
+          <div class="box-icon-wrap" style="background:var(--pink2)">📋</div>
+          <div class="box-info"><div class="box-name">提出物</div><div class="box-desc">宿題・レポート・課題の期限通知</div></div>
+          <div class="box-cnt" id="box-cnt-submission">3</div>
+        </div>
+        <div class="box-row" onclick="goHome('school')">
+          <div class="box-icon-wrap" style="background:#E3F0FF">🏫</div>
+          <div class="box-info"><div class="box-name">学校からの連絡</div><div class="box-desc">行事・お知らせ・事務局</div></div>
+          <div class="box-cnt" id="box-cnt-school">1</div>
+        </div>
+        <div class="box-row" onclick="goHome('teacher')">
+          <div class="box-icon-wrap" style="background:var(--pur2)">👤</div>
+          <div class="box-info"><div class="box-name">担任・先生</div><div class="box-desc">ホームルーム・個別連絡</div></div>
+          <div class="box-cnt" id="box-cnt-teacher">1</div>
+        </div>
+        <div class="box-row" onclick="goHome('club')">
+          <div class="box-icon-wrap" style="background:#E8F5E9">🎯</div>
+          <div class="box-info"><div class="box-name">部活・サークル</div><div class="box-desc">練習・試合・部長連絡</div></div>
+          <div class="box-cnt zero" id="box-cnt-club">0</div>
+        </div>
+        <div class="box-row">
+          <div class="box-icon-wrap" style="background:#FFF9C4">⭐</div>
+          <div class="box-info"><div class="box-name">お気に入り</div><div class="box-desc">スターをつけた重要な通知</div></div>
+          <div class="box-cnt zero">2</div>
+        </div>
+      </div>
+      <button class="add-box-btn" onclick="openNewBox()">＋ 新しいBOXを作成</button>
+    </div>
+
+    <!-- New BOX modal -->
+    <div class="modal-overlay" id="new-box-modal" style="display:none" onclick="closeNewBox(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">新しいBOXを作成</div>
+        <div class="modal-label">BOX名</div>
+        <input class="modal-input" id="new-box-name" type="text" placeholder="例：委員会・バイト" maxlength="20">
+        <div class="modal-label">アイコン</div>
+        <div class="emoji-row" id="emoji-row">
+          <div class="emoji-opt selected" data-emoji="📁" onclick="selectEmoji(this)">📁</div>
+          <div class="emoji-opt" data-emoji="📌" onclick="selectEmoji(this)">📌</div>
+          <div class="emoji-opt" data-emoji="💬" onclick="selectEmoji(this)">💬</div>
+          <div class="emoji-opt" data-emoji="🎓" onclick="selectEmoji(this)">🎓</div>
+          <div class="emoji-opt" data-emoji="🎵" onclick="selectEmoji(this)">🎵</div>
+          <div class="emoji-opt" data-emoji="🏆" onclick="selectEmoji(this)">🏆</div>
+          <div class="emoji-opt" data-emoji="💡" onclick="selectEmoji(this)">💡</div>
+          <div class="emoji-opt" data-emoji="🔖" onclick="selectEmoji(this)">🔖</div>
+        </div>
+        <button class="modal-btn" onclick="createBox()">作成する</button>
+        <button class="modal-cancel" onclick="closeNewBox()">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TASK ===== -->
+  <div class="screen" id="screen-task">
+    <div class="app-header">
+      <div class="header-row">
+        <span class="screen-title">TASK</span>
+        <span style="font-size:11px;color:var(--sub)" id="task-remaining">2件 残り</span>
+      </div>
+    </div>
+    <div class="page-scroll">
+      <div class="task-section-label">急ぎ</div>
+      <div class="task-card" id="t1">
+        <div class="task-check" onclick="toggleTask('t1')"></div>
+        <div class="task-info"><div class="task-title">読書感想文を提出する</div><div class="task-sub">国語・田中先生</div></div>
+        <span class="task-dl">明日 11:00</span>
+      </div>
+      <div class="task-card" id="t2">
+        <div class="task-check" onclick="toggleTask('t2')"></div>
+        <div class="task-info"><div class="task-title">数学レポートを提出する</div><div class="task-sub">数学・山田先生</div></div>
+        <span class="task-dl">5/25</span>
+      </div>
+      <div class="task-section-label">今週中</div>
+      <div class="task-card" id="t3">
+        <div class="task-check" onclick="toggleTask('t3')"></div>
+        <div class="task-info"><div class="task-title">課題レポートを提出する</div><div class="task-sub">教頭先生・2年生全体</div></div>
+        <span class="task-dl ok">5/20</span>
+      </div>
+      <div class="task-section-label">完了</div>
+      <div class="task-card done" id="t4">
+        <div class="task-check checked" onclick="toggleTask('t4')">✓</div>
+        <div class="task-info"><div class="task-title">実験レポートを提出</div><div class="task-sub">理科・鈴木先生</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="showScreen('home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">HOME</span>
+    </div>
+    <div class="nav-item" id="nav-box" onclick="showScreen('box')">
+      <span class="nav-icon">📦</span>
+      <span class="nav-label">BOX</span>
+    </div>
+    <div class="nav-item" id="nav-task" onclick="showScreen('task')">
+      <span class="nav-icon">✅</span>
+      <span class="nav-label">TASK</span>
+    </div>
+  </nav>
+</div>
+
+<script>
+// BOXごとの未読カウント管理
+const boxUnread = { submission: 3, school: 1, teacher: 1, club: 0 };
+const readIds = new Set([4, 5, 6]); // 最初から既読のID
+
+function updateBoxCount(type) {
+  const cnt = document.getElementById('box-cnt-' + type);
+  if (!cnt) return;
+  const val = boxUnread[type];
+  cnt.textContent = val;
+  cnt.className = 'box-cnt' + (val === 0 ? ' zero' : '');
+}
+
+function updateHeaderUnread() {
+  const total = Object.values(boxUnread).reduce((a,b)=>a+b,0);
+  const pill = document.querySelector('.unread-pill');
+  if (pill) pill.textContent = '未読 ' + total;
+}
+
+const DETAILS = {
+  1: { type:'submission', typeLabel:'提出物', title:'読書感想文の提出期限', sender:'田中先生', to:'2年A組 国語', date:'本日 17:00', deadline:'明日 11:00まで', urgent:true, body:'読書感想文の提出期限が明日11:00に迫っています。Googleクラスルームの「課題」タブから提出してください。遅延提出は減点対象になります。不明点は田中先生まで。' },
+  2: { type:'school', typeLabel:'学校連絡', title:'体育祭のプログラム配布', sender:'学校事務局', to:'全生徒', date:'本日 15:30', deadline:null, body:'今年度の体育祭プログラムを配布しました。クラス対抗リレーの出場メンバーは5月17日（金）までに担任へ申告してください。応援合戦の練習日程はプログラム3ページをご確認ください。' },
+  3: { type:'submission', typeLabel:'提出物', title:'数学レポート提出', sender:'山田先生', to:'2年A組 数学', date:'昨日 14:13', deadline:'5月25日 22:30まで', urgent:false, body:'第3章「確率」についてのレポートを提出してください。A4用紙2枚以上、参考文献を末尾に記載すること。提出先：Googleクラスルーム → 数学II → 課題。' },
+  4: { type:'teacher', typeLabel:'担任連絡', title:'ホームルームの日程変更', sender:'鈴木先生（担任）', to:'2年A組', date:'4月25日 14:13', deadline:null, body:'4月27日（土）のホームルームを、4月26日（金）の6時限目に変更します。教室は通常通り2年A組教室です。出席できない場合は必ず鈴木まで連絡をお願いします。' },
+  5: { type:'submission', typeLabel:'提出物', title:'課題レポートの提出', sender:'教頭先生', to:'2年生全体', date:'4月20日 21:00', deadline:'5月20日まで', urgent:false, body:'2年生全員が対象の年度末課題レポートです。テーマ「高校生活で学んだこと」を400字以上でまとめ、担任を通して提出してください。' },
+  6: { type:'club', typeLabel:'部活連絡', title:'練習試合の日程確認', sender:'部長（サッカー部）', to:'部員全員', date:'4月18日 10:45', deadline:null, body:'5月3日（土）に近隣校との練習試合が決まりました。集合時間は午前9:00、グラウンド集合です。参加可否を4月20日までに部長LINEへ返信してください。' },
+};
+
+let prevScreen = 'home';
+
+function openDetail(id) {
+  const d = DETAILS[id];
+  if (!d) return;
+
+  // 未読→既読処理
+  if (!readIds.has(id)) {
+    readIds.add(id);
+    // カードのドットを既読に
+    const card = document.querySelector(`.notif-card[data-id="${id}"] .dot`);
+    if (card) { card.classList.add('read'); }
+    // BOXカウントを減らす
+    if (d.type in boxUnread && boxUnread[d.type] > 0) {
+      boxUnread[d.type]--;
+      updateBoxCount(d.type);
+      updateHeaderUnread();
+    }
+  }
+
+  document.getElementById('detail-screen-title').textContent = d.typeLabel;
+  const hero = document.getElementById('detail-hero');
+  hero.className = 'detail-hero ' + (d.type === 'submission' ? 'submission' : 'normal');
+  document.getElementById('detail-type-label').textContent = d.typeLabel;
+  document.getElementById('detail-main-title').textContent = d.title;
+  document.getElementById('detail-sender').textContent = d.sender;
+  document.getElementById('detail-date').textContent = d.date;
+  document.getElementById('detail-from').textContent = d.sender;
+  document.getElementById('detail-to').textContent = d.to;
+  document.getElementById('detail-body-text').textContent = d.body;
+  const dlRow = document.getElementById('detail-deadline-row');
+  const dlSpan = document.getElementById('detail-deadline');
+  if (d.deadline) {
+    dlRow.style.display = 'flex';
+    dlSpan.textContent = d.deadline;
+    dlSpan.className = 'deadline-big' + (d.urgent ? '' : ' normal');
+  } else {
+    dlRow.style.display = 'none';
+  }
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+}
+
+function closeDetail() {
+  document.getElementById('screen-detail').classList.remove('active');
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + prevScreen).classList.add('active');
+}
+
+function showScreen(name) {
+  prevScreen = name;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.remove('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('nav-' + name).classList.add('active');
+}
+
+function filterNotif(btn, type) {
+  document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#notif-list .notif-card').forEach(c => {
+    c.style.display = (type === 'all' || c.dataset.type === type) ? 'flex' : 'none';
+  });
+}
+
+function goHome(type) {
+  showScreen('home');
+  const tabs = document.querySelectorAll('.ftab');
+  const map = { submission:1, school:2, teacher:3, club:4 };
+  tabs.forEach(t => t.classList.remove('active'));
+  tabs[map[type]].classList.add('active');
+  filterNotif(tabs[map[type]], type);
+}
+
+function openNewBox() {
+  document.getElementById('new-box-modal').style.display = 'flex';
+  document.getElementById('new-box-name').value = '';
+}
+function closeNewBox(e) {
+  if (!e || e.target === document.getElementById('new-box-modal')) {
+    document.getElementById('new-box-modal').style.display = 'none';
+  }
+}
+function selectEmoji(el) {
+  document.querySelectorAll('.emoji-opt').forEach(e => e.classList.remove('selected'));
+  el.classList.add('selected');
+}
+const bgColors = ['#FFF0F8','#E3F0FF','#EDE7F6','#E8F5E9','#FFF9C4','#FFF3E0','#FDECEA','#E0F7FA'];
+let boxColorIdx = 0;
+function createBox() {
+  const name = document.getElementById('new-box-name').value.trim();
+  if (!name) { document.getElementById('new-box-name').focus(); return; }
+  const emoji = document.querySelector('.emoji-opt.selected')?.dataset.emoji || '📁';
+  const bg = bgColors[boxColorIdx % bgColors.length]; boxColorIdx++;
+  const list = document.getElementById('box-list');
+  const row = document.createElement('div');
+  row.className = 'box-row';
+  row.innerHTML = `<div class="box-icon-wrap" style="background:${bg}">${emoji}</div><div class="box-info"><div class="box-name">${name}</div><div class="box-desc">カスタムBOX</div></div><div class="box-cnt zero">0</div>`;
+  list.appendChild(row);
+  document.getElementById('new-box-modal').style.display = 'none';
+}
+
+function toggleTask(id) {
+  const card = document.getElementById(id);
+  const check = card.querySelector('.task-check');
+  const done = card.classList.toggle('done');
+  check.classList.toggle('checked', done);
+  check.textContent = done ? '✓' : '';
+  const remaining = document.querySelectorAll('.task-card:not(.done)').length;
+  document.getElementById('task-remaining').textContent = remaining + '件 残り';
+}
+</script>
+</body>
+</html>
